@@ -69,7 +69,7 @@ def integrar(tablas):
         flete_brl=("freight_value", "sum"),
         fletes_validos=("freight_value", "count"),
     ).reset_index()
-    # Si falta un artículo, el total queda sin dato.
+    # Si falta un peso o un flete, se omite el total correspondiente.
     resumen.loc[resumen.pesos_validos < resumen.articulos, "peso_kg"] = np.nan
     resumen.loc[resumen.fletes_validos < resumen.articulos, "flete_brl"] = np.nan
     resumen["peso_kg"] = resumen.peso_kg / 1000

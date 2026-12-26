@@ -1,6 +1,6 @@
 # Pedidos de Olist
 
-[Olist, *Brazilian E-Commerce Public Dataset by Olist*](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) es la fuente de las seis tablas usadas. La adaptación para este ejercicio académico conserva la licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es). Para producir `pedidos.csv.gz` se unieron las tablas, se agregaron líneas de pedido, se seleccionó la población, se derivaron variables y se quitaron identificadores y coordenadas. El archivo contiene 83.152 pedidos, uno por fila.
+[Olist, *Brazilian E-Commerce Public Dataset by Olist*](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) es la fuente de las seis tablas usadas. La adaptación para este ejercicio académico conserva la licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es). Para producir `pedidos.csv.gz` se unieron las tablas, se agruparon los artículos por pedido, se seleccionó la población, se derivaron variables y se quitaron identificadores y coordenadas. El archivo contiene 83.152 pedidos, uno por fila.
 
 ## ¿Qué estaba disponible al entregar el paquete al transportista?
 
@@ -35,7 +35,7 @@ La columna `tarde` vale uno si el cliente recibió el pedido después del día p
 | Validación | Abril a junio de 2018 | 14.262 | 839 |
 | Prueba | Julio y agosto de 2018 | 10.589 | 410 |
 
-Se exigió que el plazo venciera dentro del mismo bloque del despacho. Así el incumplimiento podía saberse al cerrar cada periodo, aunque el paquete llegara después. Esta regla reduce la representación de plazos largos cerca de cada corte. El análisis retrospectivo se restringe a pedidos que terminaron entregados y con fechas coherentes. Por ello, el resultado describe esa población y no mide el riesgo de cancelación, pérdida o falta de entrega.
+El despacho y la fecha prometida deben quedar dentro del mismo periodo. Al cierre ya se sabía si el pedido había llegado a tiempo, incluso si se recibió después. Esta regla excluye más pedidos de plazo largo cerca de cada corte. El análisis se limita a entregas confirmadas con fechas coherentes. Quedan fuera las cancelaciones, las pérdidas y los pedidos sin entrega registrada.
 
 ## Reproducción
 

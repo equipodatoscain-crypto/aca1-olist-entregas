@@ -1,4 +1,4 @@
-"""Después de entrenar, ejecutar «python exportar_web.py» para actualizar Stlite."""
+"""Exporta los modelos para el simulador web."""
 
 import json
 
@@ -9,7 +9,7 @@ from entrenar import cargar
 
 
 def preprocesamiento(pipeline):
-    """Conservar el orden exacto de las columnas que recibió el modelo."""
+    """Conserva el orden de las columnas del entrenamiento."""
     columnas = pipeline["columnas"].named_transformers_
     numericas = columnas["numericas"]
     imputador, logaritmo, escala = numericas
