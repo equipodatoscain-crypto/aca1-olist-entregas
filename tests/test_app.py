@@ -1,4 +1,4 @@
-"""Pruebas de integración. Ejecutar con python -m unittest discover -s tests -v."""
+"""Pruebas de integración de Streamlit."""
 
 import json
 from pathlib import Path
@@ -58,7 +58,7 @@ class SimuladorTest(unittest.TestCase):
                 self.comprobar_prediccion(self.ejemplos[nivel])
 
     def test_demostracion_sustentacion(self):
-        # Solo varía el plazo del caso SP a BA. Los demás campos se conservan.
+        # Solo cambia el plazo del envío de SP a BA.
         self.assertIn("Alerta activa", self.comprobar_estado())
         self.app.number_input(key="dias_restantes").set_value(25).run()
         self.comprobar_prediccion(dict(self.ejemplos["alto"], dias_restantes=25))

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Olist · Alerta de entregas</title>
+  <meta name="description" content="Compara tres modelos de aprendizaje automático para estimar el riesgo de retraso al despachar un pedido.">
+  <meta name="theme-color" content="#183f61">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.css">
+  <style>
+    html,body,#root{margin:0;width:100%;height:100%;background:#f3f7fa}
+    #inicio{display:grid;place-content:center;min-height:100vh;text-align:center;font:17px system-ui;color:#183f61}
+    #inicio h1{font-size:clamp(24px,4vw,36px);margin:.4em}
+    #inicio span,#inicio a{color:#087f76}
+    #inicio progress{width:16rem;margin:1em auto;accent-color:#087f76}
+    #inicio p{margin:0 18px}
+  </style>
+</head>
+<body>
+  <div id="root">
+    <main id="inicio">
+      <h1><span>Olist</span> · Alerta de entregas</h1>
+      <p role="status">Cargando el simulador de Streamlit…</p>
+      <progress aria-label="Cargando"></progress>
+      <noscript>Activa JavaScript para usar el simulador.</noscript>
+    </main>
+  </div>
+  <script type="module">
+    const raiz = document.getElementById("root");
+    const base = "https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.js";
+    const rutas = {
+      "app.py": "app.py",
+      "inferencia.py": "web/inferencia.py",
+      "modelos.json": "web/modelos.json",
+      "resultados/resumen.json": "resultados/resumen.json",
+      "resultados/ejemplos.json": "resultados/ejemplos.json"
+    };
+    async function leer([nombre, ruta]) {
+      const res = await fetch(ruta);
+      if (!res.ok) throw new Error(ruta);
+      return [nombre, await res.text()];
+    }
+    try {
+      const [{ mount }, archivos] = await Promise.all([
+        import(base), Promise.all(Object.entries(rutas).map(leer))
+      ]);
+      mount({
+        entrypoint: "app.py",
+        files: Object.fromEntries(archivos),
+        streamlitConfig: {
+          "theme.base": "light",
+          "theme.primaryColor": "#087f76",
+          "theme.textColor": "#183f61",
+          "theme.backgroundColor": "#f3f7fa",
+          "theme.secondaryBackgroundColor": "#ffffff",
+          "theme.showWidgetBorder": true,
+          "theme.borderColor": "#cddae4",
+          "theme.baseRadius": "medium",
+          "client.toolbarMode": "minimal"
+        }
+      }, raiz);
+    } catch (error) {
+      raiz.innerHTML = '<main id="inicio"><h1>Olist · Alerta de entregas</h1><p>No se pudo iniciar el simulador. <a href="./">Volver a intentar</a></p></main>';
+    }
+  </script>
+</body>
+</html>

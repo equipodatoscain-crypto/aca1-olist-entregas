@@ -1,8 +1,4 @@
-"""Preparación reproducible de los pedidos de Olist para el ACA 1.
-
-El archivo de entrada es el ZIP de Olist descargado desde Kaggle. Para
-repetir solo el modelado basta con la tabla reducida incluida en datos/.
-"""
+"""Preparación de los pedidos de Olist."""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +25,7 @@ BLOQUES = {
 
 
 def leer_fuentes(ruta):
-    """Tomar solo los campos necesarios. Los prefijos postales conservan ceros."""
+    """Lee las seis tablas y conserva los ceros de los prefijos."""
     campos = {
         "orders": ["order_id", "customer_id", "order_status",
                    "order_purchase_timestamp", "order_delivered_carrier_date",
@@ -50,14 +46,14 @@ def leer_fuentes(ruta):
 
 
 def _distancia(lat1, lon1, lat2, lon2):
-    """Haversine con radio medio de 6.371 km. No es distancia por carretera."""
+    """Distancia geográfica en kilómetros por Haversine."""
     a, b, c, d = np.radians([lat1, lon1, lat2, lon2])
     h = np.sin((c - a) / 2) ** 2 + np.cos(a) * np.cos(c) * np.sin((d - b) / 2) ** 2
     return 2 * 6371 * np.arcsin(np.sqrt(np.clip(h, 0, 1)))
 
 
 def integrar(tablas):
-    """Agregar ítems antes de unirlos para mantener una fila por pedido."""
+    """Agrupa los artículos para mantener una fila por pedido."""
     ordenes, items = tablas["orders"], tablas["order_items"]
     if ordenes.order_id.duplicated().any() or items.duplicated(["order_id", "order_item_id"]).any():
         raise ValueError("La llave del pedido o de su línea está repetida.")
@@ -73,7 +69,7 @@ def integrar(tablas):
         flete_brl=("freight_value", "sum"),
         fletes_validos=("freight_value", "count"),
     ).reset_index()
-    # Evitar presentar una suma parcial como peso o flete total.
+    # Si falta un artículo, el total queda sin dato.
     resumen.loc[resumen.pesos_validos < resumen.articulos, "peso_kg"] = np.nan
     resumen.loc[resumen.fletes_validos < resumen.articulos, "flete_brl"] = np.nan
     resumen["peso_kg"] = resumen.peso_kg / 1000
@@ -82,8 +78,7 @@ def integrar(tablas):
              .merge(tablas["customers"], how="left", on="customer_id", validate="many_to_one")
              .merge(tablas["sellers"], how="left", on="seller_id", validate="many_to_one"))
 
-    # Entendemos el catálogo postal como una referencia geográfica estática.
-    # Filtramos puntos extremos antes de calcular una posición típica por prefijo.
+    # Filtra coordenadas atípicas antes de calcular la mediana.
     geo = tablas["geolocation"]
     posible = geo.geolocation_lat.between(-34, 6) & geo.geolocation_lng.between(-74, -32)
     ubicacion = geo.loc[posible].groupby("geolocation_zip_code_prefix").median()
@@ -109,7 +104,7 @@ def integrar(tablas):
 
 
 def construir_cohorte(datos):
-    """Clasificar por día calendario y dejar margen para observar el resultado."""
+    """Define la etiqueta y los cortes por día calendario."""
     df = datos.copy()
     for nombre, campo in (
         ("compra", "order_purchase_timestamp"), ("despacho", "order_delivered_carrier_date"),
@@ -137,8 +132,7 @@ def construir_cohorte(datos):
     filtrar(df.dias_restantes.ge(1), "Al menos un día de plazo al despacho")
     df["articulos"] = df.articulos.astype(int)
 
-    # El retraso ya se conoce al terminar la fecha pactada si aún no hay recepción.
-    # Los cortes se hacen por despacho y promesa, nunca por el día real de entrega.
+    # Cada plazo debe vencer dentro de su bloque.
     df["tarde"] = (df.recepcion > df.promesa).astype(int)
     df["bloque"] = ""
     for nombre, (inicio, fin) in BLOQUES.items():
@@ -152,7 +146,7 @@ def construir_cohorte(datos):
 
 
 def validar(df):
-    """Comprobar la unidad de análisis, las fechas y el esquema predictivo."""
+    """Verifica columnas, fechas y clases."""
     assert list(df.columns) == FECHAS + ENTRADAS + ["tarde", "bloque"]
     assert set(df.bloque) == set(BLOQUES)
     assert df.dias_restantes.ge(1).all() and df.dias_preparacion.ge(0).all()
@@ -166,7 +160,7 @@ def validar(df):
 
 
 def preparar(zip_path=None):
-    """Con una ruta integra los originales. Sin ruta lee la copia analítica local."""
+    """Usa el ZIP de Olist o la tabla procesada."""
     if zip_path is None:
         df = pd.read_csv(BASE / "datos" / "pedidos.csv.gz", parse_dates=FECHAS)
         auditoria = json.loads((BASE / "resultados" / "auditoria.json").read_text(encoding="utf-8"))
@@ -192,7 +186,7 @@ def preparar(zip_path=None):
 
 
 def guardar(df, auditoria):
-    """Entregar sin identificadores, coordenadas ni fechas de recepción reales."""
+    """Guarda la tabla sin identificadores ni coordenadas."""
     for nombre in ("datos", "resultados"):
         (BASE / nombre).mkdir(exist_ok=True)
     df.to_csv(BASE / "datos" / "pedidos.csv.gz", index=False, lineterminator="\n",
@@ -203,7 +197,7 @@ def guardar(df, auditoria):
 
 
 def derivar_entradas(x):
-    """Tres relaciones conocidas al despacho, también para predicciones en la app."""
+    """Calcula tres variables disponibles al despacho."""
     base = x[ENTRADAS].copy()
     base["misma_region"] = (base.origen == base.destino).astype(int)
     base["km_por_dia"] = base.distancia_km / base.dias_restantes

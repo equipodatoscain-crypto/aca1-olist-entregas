@@ -1,4 +1,4 @@
-"""Comparar tres clasificadores de retraso. Ejecutar con «python entrenar.py»."""
+"""Entrenamiento y evaluación de tres clasificadores de retrasos."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -33,7 +33,7 @@ FAMILIAS = ("logistica", "histograma", "mlp")
 
 
 def construir_pipeline(clasificador):
-    """Cada ajuste aprende medianas, escala y categorías solo de su propia muestra."""
+    """Ajusta las transformaciones dentro de cada modelo."""
     numericas = make_pipeline(
         SimpleImputer(strategy="median"), FunctionTransformer(np.log1p), StandardScaler()
     )
@@ -53,7 +53,7 @@ def construir_pipeline(clasificador):
 
 
 def candidatos():
-    """Una decisión de complejidad por familia en la validación interna."""
+    """Dos configuraciones por modelo."""
     return {
         "logistica": {
             f"C={c}": LogisticRegression(C=c, random_state=SEMILLA, max_iter=1000)
@@ -79,7 +79,7 @@ def candidatos():
 
 
 def ajustar(entrenamiento):
-    """Elegir hiperparámetros por AP dentro del entrenamiento y reajustar."""
+    """Elige los parámetros por AP y vuelve a entrenar."""
     sub = entrenamiento.loc[entrenamiento.promesa < CORTE_INTERNO]
     control = entrenamiento.loc[entrenamiento.despacho >= CORTE_INTERNO]
     assert sub.promesa.max() < control.despacho.min()
@@ -87,7 +87,7 @@ def ajustar(entrenamiento):
     for familia, opciones in candidatos().items():
         filas = []
         for configuracion, estimador in opciones.items():
-            # Documentar qué alternativa consumió todas sus épocas sin converger.
+            # Registra si la red alcanzó el límite de épocas.
             with warnings.catch_warnings(record=True) as avisos:
                 warnings.simplefilter("always", ConvergenceWarning)
                 provisional = construir_pipeline(estimador).fit(sub[ENTRADAS], sub.tarde)
@@ -106,7 +106,7 @@ def ajustar(entrenamiento):
         mejor = max(filas, key=lambda fila: fila["ap_interna"])
         mejor["elegido"] = True
         ajustes.extend(filas)
-        # Construir un estimador nuevo para evitar reutilizar el estado del ajuste interno.
+        # Reentrena desde cero con todo el bloque.
         definitivo = candidatos()[familia][mejor["configuracion"]]
         modelos[familia] = construir_pipeline(definitivo).fit(
             entrenamiento[ENTRADAS], entrenamiento.tarde
@@ -115,7 +115,7 @@ def ajustar(entrenamiento):
 
 
 def elegir_umbral(y, scores):
-    """Maximizar F1 en validación. En empates preferir el umbral mayor."""
+    """Maximiza F1 y resuelve empates con el umbral mayor."""
     p, r, umbrales = precision_recall_curve(y, scores)
     # El último par precisión-recall no tiene umbral asociado.
     p, r = p[:-1], r[:-1]
@@ -141,7 +141,7 @@ def medir(y, scores, umbral):
 
 
 def evaluar(modelos, tabla, umbrales=None):
-    """Sin umbrales se ajustan en validación. La prueba los exige fijados."""
+    """Ajusta umbrales en validación y los conserva en prueba."""
     if umbrales is None and set(tabla.bloque) != {"validacion"}:
         raise ValueError("Los umbrales solo se pueden ajustar en validación.")
     resultados = {}
@@ -161,7 +161,7 @@ def rangos_de_entrada(tabla):
 
 
 def ejemplos_reales(entrenamiento):
-    """Casos de entrenamiento elegidos por ruta y plazo sin consultar la etiqueta."""
+    """Elige ejemplos por ruta y plazo, sin consultar el resultado."""
     ejemplos = {}
     for nombre, destino, dias, km in [
         ("alto", "BA", 3, 1460), ("medio", "RJ", 12, 360), ("bajo", "SP", 20, 85)
@@ -175,7 +175,7 @@ def ejemplos_reales(entrenamiento):
 
 
 def entrenar(df, exportar=False):
-    """Aprender, seleccionar por AP en validación y evaluar con prueba reservada."""
+    """Selecciona por AP de validación y evalúa en prueba."""
     validar(df)
     train = df.loc[df.bloque == "entrenamiento"]
     val = df.loc[df.bloque == "validacion"]
@@ -192,7 +192,7 @@ def entrenar(df, exportar=False):
         "ganador": ganador, "ajustes": ajustes, "rangos": rangos_de_entrada(train),
         "epocas_mlp": int(mlp.n_iter_), "perdida_mlp": [float(v) for v in mlp.loss_curve_],
         "validacion": validacion, "prueba": prueba,
-        # Score constante igual a la frecuencia del entrenamiento. A 0,5 nunca alerta.
+        # La referencia usa la tasa de retrasos del entrenamiento.
         "referencia": {
             b: medir(t.tarde, np.full(len(t), train.tarde.mean()), 0.5)
             for b, t in (("validacion", val), ("prueba", test))
@@ -224,14 +224,14 @@ def guardar_resultados(modelos, resumen, predicciones, ejemplos):
 
 @lru_cache(maxsize=1)
 def cargar():
-    """Usar únicamente el archivo local generado por este proyecto."""
+    """Lee los modelos y sus métricas."""
     modelos = joblib.load(BASE / "modelos" / "clasificadores.joblib")
     resumen = json.loads((BASE / "resultados" / "resumen.json").read_text(encoding="utf-8"))
     return modelos, resumen
 
 
 def predecir(entrada, modelos=None, resumen=None):
-    """Aplicar las mismas transformaciones y reglas de alerta de la evaluación."""
+    """Calcula el puntaje y la alerta de cada modelo."""
     if modelos is None and resumen is None:
         modelos, resumen = cargar()
     elif modelos is None or resumen is None:

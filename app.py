@@ -1,15 +1,20 @@
-"""Simulador local. Ejecutar con «streamlit run app.py» desde el repositorio."""
+"""Simulador de entregas de Olist."""
 
 from __future__ import annotations
 
 import json
+import sys
 from html import escape
 from pathlib import Path
 
 import streamlit as st
 
-from datos import FUENTE
-from entrenar import predecir
+if sys.platform == "emscripten":
+    from inferencia import predecir
+else:
+    from entrenar import predecir
+
+FUENTE = "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce"
 
 
 RESULTADOS = Path(__file__).resolve().parent / "resultados"
@@ -29,7 +34,7 @@ ESTADOS = {
     "SE": "Sergipe", "TO": "Tocantins",
 }
 
-# Etiqueta, mínimo coherente, paso, formato y ayuda de cada campo.
+# Etiqueta, mínimo, paso, formato y ayuda.
 CAMPOS = {
     "dias_restantes": ("Días restantes", 1, 1, "%d",
                        "Días calendario entre el despacho y la fecha prometida."),
@@ -148,14 +153,14 @@ def leer(nombre):
 
 
 def cargar_ejemplo(pedido):
-    """Los controles siempre parten del pedido elegido y se editan por separado."""
+    """Carga una copia del pedido."""
     st.session_state.pedido = pedido.copy()
     for campo, valor in pedido.items():
         st.session_state[campo] = valor
 
 
 def guardar_cambio(campo):
-    # El pedido permanece disponible al cambiar de vista y volver al simulador.
+    # Conserva los cambios al pasar de una vista a otra.
     st.session_state.pedido[campo] = st.session_state[campo]
 
 
@@ -262,7 +267,7 @@ def simulador(resumen):
 
 
 def barras_ap(resumen):
-    """La misma escala (0 a 1) para todos los modelos y períodos."""
+    """Compara la AP en una misma escala."""
     filas = []
     for clave, nombre in MODELOS.items():
         barras = []
@@ -312,7 +317,7 @@ def evaluacion(resumen):
             <h2>Precisión media (AP)</h2>
             <p class="nota">Validación de abril a junio y prueba de julio a agosto de 2018.</p>
             {barras_ap(resumen)}
-            <p class="nota pie">Se eligió <b>{MODELOS[elegido]}</b> por su mayor AP en validación.
+            <p class="nota pie">El simulador usa <b>{MODELOS[elegido]}</b> por su mayor AP en validación.
             Esta métrica evalúa qué tan bien se priorizan los pedidos con retraso.</p>
           </div>
           <div class="panel-olist">
@@ -374,8 +379,8 @@ def principal():
         else:
             evaluacion(resumen)
     except FileNotFoundError:
-        st.error("Faltan archivos del modelo. Ejecuta «python entrenar.py» en el repositorio "
-                 "y reinicia la aplicación.")
+        st.error("No se pudieron cargar los modelos. "
+                 "Vuelve a cargar la aplicación.")
         return
 
     st.html(f"""
