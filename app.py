@@ -136,8 +136,19 @@ header[data-testid="stHeader"] {background:transparent; height:0}
 """
 
 
-def porcentaje(x):
-    return f"{x * 100:.1f} %".replace(".", ",")
+def porcentaje(x, decimales=1):
+    return f"{x * 100:.{decimales}f} %".replace(".", ",")
+
+
+def valores_visibles(salida):
+    """Distingue los puntajes cercanos al umbral."""
+    puntaje, umbral = salida["probabilidad"], salida["umbral"]
+    for decimales in range(1, 5):
+        valor = porcentaje(puntaje, decimales)
+        corte = porcentaje(umbral, decimales)
+        if valor != corte or puntaje == umbral:
+            return valor, corte
+    return ("< " if puntaje < umbral else "> ") + corte, corte
 
 
 def decimal(x):
@@ -208,12 +219,13 @@ def controles(ejemplos, rangos):
 
 def fila_modelo(nombre, salida):
     puntaje, umbral = salida["probabilidad"], salida["umbral"]
+    valor, corte = valores_visibles(salida)
     color = "var(--ambar)" if salida["alerta"] else "var(--petroleo)"
     estado = "con alerta" if salida["alerta"] else "sin alerta"
     return f"""
         <div class="modelo" aria-label="{nombre}, {estado}">
-        <div class="fila"><div>{nombre}<span class="menor">Umbral {porcentaje(umbral)}</span></div>
-        <b>{porcentaje(puntaje)}</b></div>
+        <div class="fila"><div>{nombre}<span class="menor">Umbral {corte}</span></div>
+        <b>{escape(valor)}</b></div>
         <div class="barra" aria-hidden="true">
         <span style="width:{100 * puntaje:.4f}%; background:{color}"></span>
         <i class="corte" style="left:{100 * umbral:.4f}%"></i></div></div>
@@ -222,6 +234,7 @@ def fila_modelo(nombre, salida):
 
 def pronostico(salidas, elegido):
     principal = salidas[elegido]
+    valor, corte = valores_visibles(principal)
     if principal["alerta"]:
         estado, clase = "Alerta activa", "alerta"
         accion = "Prioriza este pedido y verifica el plazo con el transportista."
@@ -235,9 +248,9 @@ def pronostico(salidas, elegido):
             <div class="fila"><span class="sobrelinea">Riesgo de retraso</span>
             <span class="estado {clase}">{estado}</span></div>
             <div class="pronostico">
-              <span class="cifra">{porcentaje(principal["probabilidad"])}</span>
+              <span class="cifra">{escape(valor)}</span>
               <div><strong>{MODELOS[elegido]}</strong>
-              <div class="umbral">Umbral de alerta {porcentaje(principal["umbral"])}</div></div>
+              <div class="umbral">Umbral de alerta {corte}</div></div>
             </div>
             <p class="accion">{accion}</p>
           </div>
@@ -258,12 +271,22 @@ def simulador(resumen):
         pedido = controles(leer("ejemplos.json"), resumen["rangos"])
     with derecha:
         rangos = resumen["rangos"]
+        ruta = f"{pedido['origen']}-{pedido['destino']}"
+        if ruta not in rangos["rutas"]:
+            st.warning(f"No hubo envíos {ruta} en el entrenamiento. Interpreta el puntaje con cautela.")
+        if pedido["origen"] != pedido["destino"] and pedido["distancia_km"] == 0:
+            st.warning("El envío cruza de un estado a otro. Revisa la distancia de 0 km.")
         fuera = [CAMPOS[k][0].lower() for k in CAMPOS
                  if not rangos[k][0] <= pedido[k] <= rangos[k][1]]
         if fuera:
             st.warning("El modelo tiene menos respaldo para estos valores fuera del "
                        "rango de entrenamiento: " + ", ".join(fuera) + ".")
-        st.html(pronostico(predecir(pedido), resumen["ganador"]))
+        try:
+            salidas = predecir(pedido)
+        except ValueError as error:
+            st.warning(str(error))
+            return
+        st.html(pronostico(salidas, resumen["ganador"]))
 
 
 def barras_ap(resumen):

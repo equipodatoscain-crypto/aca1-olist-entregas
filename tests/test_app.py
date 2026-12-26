@@ -89,6 +89,37 @@ class SimuladorTest(unittest.TestCase):
         self.app.button(key="ver_Simulador").click().run()
         self.comprobar_prediccion(dict(self.ejemplos["alto"], articulos=4))
 
+    def test_puntaje_cercano_al_umbral(self):
+        self.app.number_input(key="dias_restantes").set_value(22).run()
+        self.app.number_input(key="dias_preparacion").set_value(6).run()
+        html = self.comprobar_estado()
+        self.assertIn("18,26 %", html)
+        self.assertIn("18,33 %", html)
+        self.assertIn("Sin alerta", html)
+
+    def test_distancia_entre_estados(self):
+        self.app.number_input(key="distancia_km").set_value(0.0).run()
+        self.comprobar_estado()
+        self.assertIn("0 km", self.app.warning[0].value)
+        self.app.selectbox(key="destino").select("SP").run()
+        self.assertFalse(self.app.warning)
+
+    def test_ruta_sin_antecedentes(self):
+        self.app.selectbox(key="origen").select("BA").run()
+        self.app.selectbox(key="destino").select("RR").run()
+        self.comprobar_estado()
+        self.assertIn("BA-RR", self.app.warning[0].value)
+        self.app.button(key="caso_alto").click().run()
+        self.assertFalse(self.app.warning)
+
+    def test_peso_invalido(self):
+        self.app.number_input(key="peso_kg").set_value(0.0).run()
+        html = self.comprobar_estado()
+        self.assertTrue(self.app.warning)
+        self.assertNotIn('class="cifra"', html)
+        self.app.button(key="caso_alto").click().run()
+        self.comprobar_prediccion(self.ejemplos["alto"])
+
     def test_advertencia_fuera_de_rango(self):
         limite = int(self.resumen["rangos"]["dias_preparacion"][1])
         self.app.number_input(key="dias_preparacion").set_value(limite + 1).run()

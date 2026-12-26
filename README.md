@@ -40,6 +40,8 @@ Abre en el navegador la dirección que muestra Streamlit en la terminal.
 
 Selecciona **Riesgo alto**. El caso corresponde a un envío de São Paulo a Bahía, con una distancia estimada de 1.456,55 km. Quedan siete días para la entrega. La red neuronal alcanza un puntaje de 82,0 % y activa la alerta. Cambia **Días restantes** a 25 y pulsa Entrar. El puntaje baja a 12,0 %, por debajo del umbral de 18,3 %. La regresión logística conserva su alerta. La comparación ilustra la respuesta de los modelos a un cambio de plazo, sin atribuirle un efecto causal.
 
+El simulador avisa si una ruta entre estados no aparece en el entrenamiento o si un valor está fuera del intervalo observado. Cuando el puntaje está muy cerca del umbral, muestra más decimales para distinguirlos.
+
 La pestaña **Evaluación** reúne los resultados de los pedidos posteriores al entrenamiento. Los ejemplos del simulador proceden de la muestra de entrenamiento y sirven para explorar el comportamiento de la interfaz.
 
 ## Método y resultados
@@ -56,13 +58,15 @@ Se reservaron 58.301 pedidos para entrenamiento, 14.262 para validación y 10.58
 
 La app conserva la MLP seleccionada en validación. La regresión obtuvo la mayor AP en la prueba posterior. El 3,87 % de los pedidos de prueba llegó tarde, frente a un puntaje medio de la red del 14,37 %. Estos puntajes sirven para ordenar revisiones y requieren recalibración antes de comunicarlos como probabilidades individuales. El histórico solo representa pedidos completados. Las comparaciones no permiten estimar el efecto de intervenir sobre cada ruta.
 
+En una simulación con un límite de dos revisiones por día de despacho, se habrían revisado 102 pedidos en 51 días. La red habría identificado 42 entregas tardías, la regresión 40 y el ensamble 36. Este ejercicio describe la capacidad de detección en la muestra histórica. Para medir cuántas demoras se podrían evitar haría falta un piloto con intervención del equipo logístico.
+
 ## Repetir el análisis
 
 1. Instala las dependencias del notebook con `python -m pip install -r requirements-notebook.txt` en un entorno Python 3.12 activado.
 2. Inicia `python -m jupyterlab` desde la raíz del repositorio y abre el notebook. Para repetir el cruce completo, descarga el [ZIP oficial](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) y guárdalo sin descomprimir como `datos/olist.zip`. También puedes usar directamente la tabla procesada incluida en el repositorio.
-3. Reinicia el núcleo y ejecuta todas las celdas. El notebook entrena en memoria y compara los cálculos con los resultados entregados.
+3. Reinicia el núcleo y ejecuta todas las celdas. El notebook entrena en memoria, recalcula las métricas y compara los puntajes con los de `resultados/predicciones.csv.gz`.
 4. Para reconstruir los archivos de la app desde la terminal, ejecuta `python datos.py datos/olist.zip` si tienes el ZIP. A continuación, ejecuta `python entrenar.py`. Este comando actualiza los modelos y resultados locales. Para exportar sus parámetros a la web ejecuta `python exportar_web.py`.
-5. Ejecuta las pruebas con `python -m unittest discover -s tests -v`. Verifican los cambios de plazo y ruta, la navegación, las métricas y la equivalencia entre ambas versiones del simulador.
+5. Ejecuta las pruebas con `python -m unittest discover -s tests -v`. Verifican los cambios de plazo y ruta, los avisos, el redondeo, la navegación, las métricas y la equivalencia entre ambas versiones del simulador.
 
 La carpeta `resultados/` contiene la auditoría de integración, los ajustes por familia, los ejemplos y las predicciones de validación y prueba. El clasificador seleccionado usa 16 neuronas con activación ReLU. La red de dos capas evaluada durante el ajuste interno alcanzó el máximo de épocas sin converger y quedó descartada por su menor AP. El notebook explica esta limitación.
 

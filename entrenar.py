@@ -157,6 +157,7 @@ def evaluar(modelos, tabla, umbrales=None):
 def rangos_de_entrada(tabla):
     limites = {c: [float(tabla[c].min()), float(tabla[c].max())] for c in NUMERICAS}
     limites.update({c: sorted(tabla[c].dropna().unique().tolist()) for c in CATEGORICAS})
+    limites["rutas"] = sorted((tabla.origen + "-" + tabla.destino).unique().tolist())
     return limites
 
 
