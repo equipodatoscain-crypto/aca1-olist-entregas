@@ -1,0 +1,113 @@
+{
+  "fuente": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+  "sha256": "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784",
+  "filas": {
+    "orders": 99441,
+    "customers": 99441,
+    "sellers": 3095,
+    "order_items": 112650,
+    "products": 32951,
+    "geolocation": 1000163
+  },
+  "nulos_fuentes": {
+    "orders": {
+      "order_id": 0,
+      "customer_id": 0,
+      "order_status": 0,
+      "order_purchase_timestamp": 0,
+      "order_delivered_carrier_date": 1783,
+      "order_delivered_customer_date": 2965,
+      "order_estimated_delivery_date": 0
+    },
+    "customers": {
+      "customer_id": 0,
+      "customer_zip_code_prefix": 0,
+      "customer_state": 0
+    },
+    "sellers": {
+      "seller_id": 0,
+      "seller_zip_code_prefix": 0,
+      "seller_state": 0
+    },
+    "order_items": {
+      "order_id": 0,
+      "order_item_id": 0,
+      "product_id": 0,
+      "seller_id": 0,
+      "freight_value": 0
+    },
+    "products": {
+      "product_id": 0,
+      "product_weight_g": 2
+    },
+    "geolocation": {
+      "geolocation_zip_code_prefix": 0,
+      "geolocation_lat": 0,
+      "geolocation_lng": 0
+    }
+  },
+  "controles": {
+    "pedidos_tras_union": 99441,
+    "pedidos_sin_articulos": 775,
+    "pedidos_multivendedor": 1278,
+    "prefijos_con_coordenadas": 19011,
+    "puntos_fuera_del_recuadro": 31,
+    "productos_sin_peso_positivo": 6
+  },
+  "flujo": [
+    {
+      "criterio": "Estado entregado",
+      "excluidos": 2963,
+      "conservados": 96478
+    },
+    {
+      "criterio": "Cuatro fechas conocidas",
+      "excluidos": 9,
+      "conservados": 96469
+    },
+    {
+      "criterio": "Compra, despacho y recepción en orden cronológico",
+      "excluidos": 188,
+      "conservados": 96281
+    },
+    {
+      "criterio": "Un solo vendedor por pedido",
+      "excluidos": 1252,
+      "conservados": 95029
+    },
+    {
+      "criterio": "Al menos un día de plazo al despacho",
+      "excluidos": 465,
+      "conservados": 94564
+    },
+    {
+      "criterio": "Despacho y vencimiento dentro del mismo bloque",
+      "excluidos": 11412,
+      "conservados": 83152
+    }
+  ],
+  "nulos": {
+    "dias_restantes": 0,
+    "dias_preparacion": 0,
+    "origen": 0,
+    "destino": 0,
+    "distancia_km": 409,
+    "peso_kg": 18,
+    "flete_brl": 0,
+    "articulos": 0
+  },
+  "cortes_inicio_fin_exclusivo": {
+    "entrenamiento": [
+      "2016-10-01",
+      "2018-04-01"
+    ],
+    "validacion": [
+      "2018-04-01",
+      "2018-07-01"
+    ],
+    "prueba": [
+      "2018-07-01",
+      "2018-09-01"
+    ]
+  }
+}

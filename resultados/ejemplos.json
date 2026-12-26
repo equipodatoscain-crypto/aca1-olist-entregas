@@ -1,0 +1,32 @@
+{
+  "alto": {
+    "dias_restantes": 7,
+    "dias_preparacion": 23,
+    "origen": "SP",
+    "destino": "BA",
+    "distancia_km": 1456.55,
+    "peso_kg": 3.0,
+    "flete_brl": 35.87,
+    "articulos": 1
+  },
+  "medio": {
+    "dias_restantes": 12,
+    "dias_preparacion": 11,
+    "origen": "SP",
+    "destino": "RJ",
+    "distancia_km": 361.57,
+    "peso_kg": 0.2,
+    "flete_brl": 15.4,
+    "articulos": 1
+  },
+  "bajo": {
+    "dias_restantes": 20,
+    "dias_preparacion": 2,
+    "origen": "SP",
+    "destino": "SP",
+    "distancia_km": 84.99,
+    "peso_kg": 0.25,
+    "flete_brl": 10.96,
+    "articulos": 1
+  }
+}
